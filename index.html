@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shamitha Rajathilaka – Director & Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1220;--face:#0f1829;--text:#eaeff8;--muted:#9aa8c0;--line:#22304a;--draw:#6d83a8;--gold:#d4a853;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+[data-theme=light]{--bg:#f6f8fb;--face:#fff;--text:#111b2e;--muted:#53617a;--line:#d3dbe8;--draw:#6a7c9c;--gold:#8a6213}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button{padding:0;font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:var(--mono);font-size:14px}
+
+/* the sheet: two vertical rules, every section rule runs the full width */
+.sheet{width:min(800px,calc(100% - 32px));margin:auto;border-inline:1px solid var(--line)}
+.row{position:relative;padding:24px}
+.row::after,.gap::after{content:"";position:absolute;bottom:0;left:50%;width:100vw;transform:translateX(-50%);border-bottom:1px solid var(--line)}
+.gap{position:relative;height:28px;}
+.gap svg{display:block;width:100%;height:100%}
+
+header.row{display:flex;align-items:center;gap:24px;padding-block:14px}
+.mark{font:500 18px var(--mono);margin-right:auto}
+.mark i{color:var(--gold);font-style:normal}
+nav{display:flex;gap:20px;font-size:15px;color:var(--muted)}
+.icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line)}
+.icon:hover{border-color:var(--gold);color:var(--gold)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+.hero{padding:0}
+.hero svg{display:block;width:100%;height:auto}
+.hero text{font:12px var(--mono);fill:var(--muted)}
+.f{fill:var(--face);stroke:var(--draw);stroke-width:1.1;stroke-linejoin:round}
+.h{fill:url(#hatch)}
+.g .f{stroke:var(--gold)} .g .h{fill:url(#hatchG)}
+.guide{stroke:var(--line);fill:none}
+.dim{stroke:var(--draw);fill:none}
+.block{animation:rise .8s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(-70px)}}
+/* lines draw themselves, then gold signals travel along them */
+.draw{stroke-dasharray:1;animation:draw 1.1s ease-out backwards}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.late{animation:fade .6s 1.7s backwards}
+@keyframes fade{from{opacity:0}}
+.pulse{stroke:var(--gold);stroke-width:2;stroke-linecap:round;fill:none;stroke-dasharray:5 105;stroke-dashoffset:5;opacity:0;animation:travel 5s linear infinite}
+@keyframes travel{0%{stroke-dashoffset:5;opacity:1}70%{stroke-dashoffset:-100;opacity:1}71%,100%{stroke-dashoffset:-100;opacity:0}}
+/* floors light up one after another, bottom to top */
+.floor{stroke:var(--draw);stroke-opacity:.5;fill:none}
+#art .floor{animation:floor 4s calc(2s + var(--n)*.28s) infinite}
+@keyframes floor{0%,22%,100%{stroke:var(--draw);stroke-opacity:.5}8%{stroke:var(--gold);stroke-opacity:1}}
+.lift{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#art .block:hover .lift{transform:translateY(-16px)}
+#art .g .bob{animation:bob 3.2s 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px)}}
+.project .block{animation-play-state:paused}
+.project.in .block{animation-play-state:running}
+.project:hover .g .lift{transform:translateY(-9px)}
+/* sections arrive on scroll; the ruled lines stay put */
+.rv>*{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.rv>:nth-child(2){transition-delay:.12s}.rv>:nth-child(3){transition-delay:.2s}
+.rv.in>*{opacity:1;transform:none}
+.rest{opacity:0}
+
+.id{display:flex;align-items:center;gap:22px}
+.avatar{width:104px;height:104px;flex:none;border:1px solid var(--draw);border-radius:50%;display:grid;place-items:center;font:500 30px var(--mono);color:var(--gold);background:var(--face)}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.id p{color:var(--muted);margin-top:8px}
+h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+.facts>*{min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:12px;text-align:left}
+.facts svg{color:var(--gold);flex:none}
+
+.split{display:grid;grid-template-columns:1fr 1fr;padding:0;transition:grid-template-columns .45s cubic-bezier(.2,.8,.2,1)}
+.split>div{padding:28px 24px;min-width:0;min-height:290px}
+.split>div+div{border-left:1px solid var(--line);background:var(--face);font-family:var(--mono);font-size:14px}
+@media(hover:hover) and (min-width:641px){
+  .split:has(>:first-child:hover){grid-template-columns:1.4fr 1fr}
+  .split:has(>:last-child:hover){grid-template-columns:1fr 1.4fr}
+}
+.split p{color:var(--muted);margin-top:12px}
+.split a{display:inline-block;margin-top:16px;border-bottom:1px solid var(--gold)}
+.split dl{margin-top:14px;display:grid;gap:10px}
+.split dt{color:var(--gold)} .split dd{margin:0;color:var(--muted)}
+.cur{display:inline-block;width:.55em;height:1em;background:var(--gold);vertical-align:-.12em;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.project{display:grid;grid-template-columns:150px 1fr;gap:24px;align-items:center}
+.project svg.p{width:150px;height:auto}
+.project h3{font-size:18px;font-weight:600}
+.project p{color:var(--muted)}
+.project strong{display:block;margin-top:6px;font-weight:500;color:var(--text)}
+.project:hover{background:var(--face);color:inherit}
+
+.end{padding-block:44px}
+.end p{color:var(--muted);margin:8px 0 22px;max-width:48ch}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links>*{border:1px solid var(--line);padding:10px 18px}
+.links>*:hover{border-color:var(--gold);color:var(--gold)}
+.links .main{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:500}
+.links .main:hover{color:var(--bg);filter:brightness(1.1)}
+footer.row{color:var(--muted);font-size:14px}
+
+@media(max-width:640px){
+  nav{display:none}
+  .row{padding-inline:18px}.hero,.split{padding:0}
+  .facts,.split{grid-template-columns:1fr}
+  .split>div{min-height:0;padding-inline:18px}
+  .hero{overflow:hidden}.hero svg{width:150%;margin-left:-50%}
+  .split>div+div{border-left:0;border-top:1px solid var(--line)}
+  .avatar{width:76px;height:76px;font-size:23px}
+  .project{grid-template-columns:84px 1fr;gap:16px}
+  .project svg.p{width:84px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.pulse{display:none}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="row">
+    <a class="mark" href="#" aria-label="Home">S<i>/</i>R</a>
+    <nav><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact</a></nav>
+    <button class="icon" id="theme" aria-label="Switch light or dark mode"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  </header>
+
+  <main>
+    <div class="row hero">
+      <svg id="art" viewBox="0 0 800 350" role="img" aria-label="Isometric line drawing of a group of buildings, one of them gold">
+        <defs>
+          <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="var(--draw)" stroke-opacity=".45"/></pattern>
+          <pattern id="hatchL" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="var(--line)" stroke-width="2"/></pattern>
+          <pattern id="hatchG" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" stroke="var(--gold)" stroke-opacity=".7"/></pattern>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="row id">
+      <div class="avatar" aria-hidden="true">SR</div>
+      <div><h1>Shamitha Rajathilaka</h1><p class="mono"><span id="tag">I lead the team. I still ship code.</span></p></div>
+    </div>
+
+    <div class="row facts mono">
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>Director, Colombo IT</span>
+      <span><svg class="i" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Engineer</span>
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Sri Lanka</span>
+      <button id="copy"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><span aria-live="polite">mail2rajathilaka@gmail.com</span></button>
+    </div>
+
+    <div class="gap"><svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#hatchL)"/></svg></div>
+
+    <section class="row split" id="about">
+      <div>
+        <h2>Leading</h2>
+        <p>Colombo IT builds platforms that bring a business’s operations into one place and automate its workflows, for companies in Sri Lanka.</p>
+        <p>I direct the company, and I still work in the code myself.</p>
+      </div>
+      <div>
+        <h2>&gt; Building<span class="cur"></span></h2>
+        <dl>
+          <div><dt>now</dt><dd>Mac apps and tools for developers</dd></div>
+          <div><dt>stack</dt><dd>TypeScript, Swift, Python, Java, Docker</dd></div>
+          <div><dt>before</dt><dd>Web and backend systems in Java and PHP</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="gap"><svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#hatchL)"/></svg></div>
+
+    <section id="work">
+      <div class="row"><h2>Selected work</h2></div>
+      <div class="row project" data-art="0"><div><h3>BatteryControl</h3><p>A charge limiter for macOS, with battery health, fan control and automations.</p><strong>Version 1.8, for Apple Silicon and Intel Macs.</strong></div></div>
+      <div class="row project" data-art="1"><div><h3>Bugdesk</h3><p>A self-hosted bug tracker where a tester reports with screenshots and Claude can fix the code.</p><strong>Every fix goes back to the tester before it closes.</strong></div></div>
+      <div class="row project" data-art="2"><div><h3>VoiceType</h3><p>Voice dictation for macOS in Sinhala, English and a mix of both.</p><strong>Runs on the Mac itself, with no account or cloud service.</strong></div></div>
+    </section>
+
+    <div class="gap"><svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#hatchL)"/></svg></div>
+
+    <section class="row end" id="contact">
+      <h2>Let's talk</h2>
+      <p>About the company, a project, or working together.</p>
+      <div class="links"><a class="main" href="mailto:mail2rajathilaka@gmail.com">Send an email</a><a href="https://github.com/ShamithaRajathilaka">GitHub</a><a href="https://twitter.com/Rajathilaka">X</a></div>
+    </section>
+  </main>
+  <footer class="row">Shamitha Rajathilaka, 2027</footer>
+</div>
+
+<script>
+// Isometric boxes: [a, b, width, depth, height, gold?], listed back to front
+const pts = l => l.map(p => p.map(n => n.toFixed(1)).join()).join(' ');
+function iso(boxes, ox, oy, u, animate){
+  const P = (a,b,c) => [ox+(a-b)*.866*u, oy+((a+b)/2-c)*u];
+  return boxes.map(([a,b,w,d,h,gold],i) => {
+    const A=a+w, B=b+d;
+    const top=[P(a,b,h),P(A,b,h),P(A,B,h),P(a,B,h)],
+          left=[P(a,B,h),P(A,B,h),P(A,B,0),P(a,B,0)],
+          right=[P(A,b,h),P(A,B,h),P(A,B,0),P(A,b,0)];
+    let floors='';
+    for(let c=1;c<h;c++) floors+=`<polyline class="floor" style="--n:${c}" points="${pts([P(a,B,c),P(A,B,c)])}"/>`;
+    return `<g class="${animate?'block ':''}${gold?'g':''}" style="animation-delay:${(animate===2?.5:0)+i*.18}s"><g class="lift"><g class="bob">
+      <polygon class="f" points="${pts(top)}"/><polygon class="f" points="${pts(left)}"/><polygon class="f" points="${pts(right)}"/>
+      <polygon class="h" points="${pts(right)}"/>${floors}</g></g></g>`;
+  }).join('');
+}
+const X=560, Y=172, U=24, s=.5774;
+const guide=(x,y,k)=>`<line class="guide draw" pathLength="1" x1="0" x2="800" y1="${y-k*x*s}" y2="${y+k*(800-x)*s}"/>`;
+const pulse=(x,y,k,d)=>`<line class="pulse" pathLength="100" style="animation-delay:${d}s" x1="0" x2="800" y1="${y-k*x*s}" y2="${y+k*(800-x)*s}"/>`;
+document.getElementById('art').insertAdjacentHTML('beforeend',
+  guide(X,Y,1)+guide(X,Y,-1)+guide(X,Y+12*U/2,1)+guide(X,Y+12*U/2,-1)+
+  `<line class="guide draw" pathLength="1" x1="${X}" x2="${X}" y1="0" y2="350"/>`+
+  pulse(X,Y,1,1.6)+pulse(X,Y+12*U/2,-1,2.8)+pulse(X,Y,-1,4)+pulse(X,Y+12*U/2,1,5.2)+
+  iso([[0,0,3,3,6],[3.6,0,2.4,3,3.5],[0,3.6,3,2.4,2.2],[3.6,3.6,2.4,2.4,1.2,1]],X,Y,U,2)+
+  `<g class="late"><path class="dim" d="M410 28V244M404 28h12M404 244h12"/><text x="398" y="140" text-anchor="end">company</text>
+   <path class="dim" d="M${X+14} 284 L690 318H706"/><text x="712" y="322">code</text></g>`);
+
+const mini=[
+  [[0,0,2,2,3],[2.4,0,2,2,1.6,1],[0,2.4,2,2,1]],
+  [[0,0,4.4,1.2,2.6],[0,1.6,4.4,1.2,1.7,1],[0,3.2,4.4,1.2,.8]],
+  [[0,0,4.4,4.4,.5],[1.2,1.2,2,2,2.6,1]]];
+document.querySelectorAll('[data-art]').forEach(el=>{
+  el.insertAdjacentHTML('afterbegin',`<svg class="p" viewBox="0 0 150 116" aria-hidden="true">${iso(mini[el.dataset.art],75,48,14,1)}</svg>`);
+});
+
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// reveal on scroll
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target) } }),{threshold:.2});
+document.querySelectorAll('.split,.project,.end,#work>.row:first-child').forEach(el=>{ el.classList.add('rv'); io.observe(el) });
+// type the tagline; the untyped part keeps its space so nothing jumps
+if(!still){
+  const tag=document.getElementById('tag'), full=tag.textContent, rest=document.createElement('span');
+  rest.className='rest'; let n=0;
+  const step=()=>{ rest.textContent=full.slice(n); tag.replaceChildren(full.slice(0,n),rest); if(n++<full.length) setTimeout(step,45) };
+  step();
+}
+
+const root=document.documentElement;
+try{ root.dataset.theme=localStorage.theme||'dark' }catch{}
+document.getElementById('theme').onclick=()=>{
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{ localStorage.theme=root.dataset.theme }catch{}
+};
+document.getElementById('copy').onclick=async e=>{
+  const t=e.currentTarget.querySelector('span'), mail='mail2rajathilaka@gmail.com';
+  try{ await navigator.clipboard.writeText(mail); t.textContent='Email copied' }catch{ location.href='mailto:'+mail }
+  setTimeout(()=>t.textContent=mail,1600);
+};
+</script>
+</body>
+</html>
