@@ -165,8 +165,8 @@ footer.row{color:var(--muted);font-size:14px}
       <div>
         <h2>&gt; Building<span class="cur"></span></h2>
         <dl>
-          <div><dt>now</dt><dd>Mac apps and server tools</dd></div>
-          <div><dt>stack</dt><dd>TypeScript, Swift, Python, Java, Docker</dd></div>
+          <div><dt>now</dt><dd>Mac apps and business platforms</dd></div>
+          <div><dt>stack</dt><dd>TypeScript, Angular, Swift, Python, Java, Docker</dd></div>
           <div><dt>before</dt><dd>Web and backend systems in Java and PHP</dd></div>
         </dl>
       </div>
@@ -176,9 +176,10 @@ footer.row{color:var(--muted);font-size:14px}
 
     <section id="work">
       <div class="row"><h2>Selected work</h2></div>
-      <div class="row project" data-art="0"><div><h3>BatteryControl</h3><p>A charge limiter for macOS, with battery health, fan control and automations.</p><strong>Version 1.8, for Apple Silicon and Intel Macs.</strong></div></div>
-      <div class="row project" data-art="1"><div><h3>Signal Atlas</h3><p>A research and paper trading system for crypto futures, written in Python.</p><strong>Nothing counts as a signal until it holds up on data it has not seen.</strong></div></div>
-      <div class="row project" data-art="2"><div><h3>Kali Dash</h3><p>A live monitor and service manager for Linux machines.</p><strong>CPU, GPU, disks, network and system services on one page.</strong></div></div>
+      <div class="row project" data-art="0"><div><h3>PowrDock</h3><p>A menu bar app that looks after a Mac’s battery, fans and displays.</p><strong>Built with a partner, for Apple Silicon and Intel Macs.</strong></div></div>
+      <div class="row project" data-art="1"><div><h3>ShiftWorker</h3><p>Shift scheduling and payroll for hospital staff and other shift workers.</p><strong>Built with a team. Pay is worked out from the hours people actually work.</strong></div></div>
+      <div class="row project" data-art="2"><div><h3>TaxCalc</h3><p>A tax calculator for businesses in Sri Lanka, with income and expense records.</p><strong>A web app that installs on a phone, with PayHere payments.</strong></div></div>
+      <div class="row project" data-art="3"><div><h3>PowrDisplay</h3><p>A Mac tool that asks how to use a monitor when it is plugged in.</p><strong>Extend, mirror or monitor only, remembered for each monitor.</strong></div></div>
     </section>
 
     <div class="gap"><svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#hatchL)"/></svg></div>
@@ -223,7 +224,8 @@ document.getElementById('art').insertAdjacentHTML('beforeend',
 const mini=[
   [[0,0,2,2,3],[2.4,0,2,2,1.6,1],[0,2.4,2,2,1]],
   [[0,0,4.4,1.2,2.6],[0,1.6,4.4,1.2,1.7,1],[0,3.2,4.4,1.2,.8]],
-  [[0,0,4.4,4.4,.5],[1.2,1.2,2,2,2.6,1]]];
+  [[0,0,4.4,4.4,.5],[1.2,1.2,2,2,2.6,1]],
+  [[0,0,1.2,4.4,2.6],[1.8,.6,2.6,1,2,1],[1.8,2.6,2.6,1.8,.5]]];
 document.querySelectorAll('[data-art]').forEach(el=>{
   el.insertAdjacentHTML('afterbegin',`<svg class="p" viewBox="0 0 150 116" aria-hidden="true">${iso(mini[el.dataset.art],75,48,14,1)}</svg>`);
 });
