@@ -174,26 +174,36 @@ let night=1, wantNight=1, W=1,H=1, scale=1, mouse=[0,0], look=[0,0], t0=performa
 const LIB=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform vec3 eye; uniform float night,time; uniform mat4 vp,sm; uniform sampler2DShadow shd;
-const vec3 SUN=normalize(vec3(-.62,.62,.5)); const vec2 DUSK=normalize(vec2(.25,-1.));
+uniform vec3 SUN,orb; uniform vec2 DUSK; uniform float dusk,phase;
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }
 float fbm(vec2 p){ return ns(p)*.5+ns(p*2.1+7.)*.27+ns(p*4.3+3.)*.15+ns(p*8.7)*.08; }
 float lake(vec2 p){ vec2 q=(p-vec2(${LAKE[0].toFixed(1)},${LAKE[1].toFixed(1)}))/vec2(${LAKE[2].toFixed(1)},${LAKE[3].toFixed(1)}); return length(q)+.05*sin(atan(q.y,q.x)*5.); }
 vec3 sky(vec3 d){ float t=max(d.y,0.), g=pow(max(dot(normalize(d.xz+1e-4),DUSK),0.),3.);
-  vec3 n=mix(mix(vec3(.05,.065,.13),vec3(.44,.17,.085),g),vec3(.03,.052,.125),smoothstep(0.,.1,t)); n=mix(n,vec3(.006,.012,.034),smoothstep(.06,.42,t));
-  vec3 a=mix(vec3(.58,.76,.92),vec3(.09,.27,.62),smoothstep(0.,.38,t)); return mix(a,n,night); }
+  vec3 n=mix(mix(mix(vec3(.035,.045,.085),vec3(.05,.065,.13),dusk),vec3(.44,.17,.085),g*dusk),mix(vec3(.014,.026,.066),vec3(.03,.052,.125),dusk),smoothstep(0.,.1,t)); n=mix(n,vec3(.006,.012,.034),smoothstep(.06,.42,t));
+  vec3 a=mix(vec3(.58,.76,.92),vec3(.09,.27,.62),smoothstep(0.,.38,t)); a=mix(a,vec3(1.,.56,.27),dusk*(.5+.5*g)*smoothstep(.4,0.,t)); return mix(a,n,night); }
 vec3 haze(vec3 c,vec3 p){ vec3 v=p-eye; float d=length(v), f=1.-exp(-pow(d*mix(.0028,.0042,night),2.)); return mix(c,sky(normalize(vec3(v.x,.015*d,v.z)))*mix(vec3(1),vec3(.55,.58,.8),night),f); }
 float shade(vec3 p,vec3 n){ vec4 q=sm*vec4(p+n*.12,1); vec3 s=q.xyz*.5+.5; if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1)))) return 1.; float r=0.; for(int i=0;i<4;i++) r+=texture(shd,vec3(s.xy+(vec2(i&1,i>>1)-.5)/1400.,s.z-.0012)); return r*.25; }
 vec3 lit(vec3 alb,vec3 p,vec3 n,float ao){ float k=max(dot(n,SUN),0.)*shade(p,n);
-  vec3 day=alb*(vec3(1.55,1.34,1.05)*k+mix(vec3(.2,.21,.23),vec3(.27,.36,.5),n.y*.5+.5)*ao);
+  vec3 day=alb*(mix(vec3(1.55,1.34,1.05),vec3(1.5,.82,.42),dusk)*k+mix(vec3(.2,.21,.23),vec3(.27,.36,.5),n.y*.5+.5)*ao);
   float w=max(dot(n,normalize(vec3(DUSK.x,.35,DUSK.y))),0.);
-  vec3 nt=alb*((mix(vec3(.05,.06,.09),vec3(.085,.115,.2),n.y*.5+.5)+vec3(.42,.2,.09)*w*.3+vec3(.08,.11,.2)*k)*ao+vec3(1.,.5,.18)*.34*exp(-max(p.y,0.)*1.1)*(1.-.6*max(n.y,0.)));
+  vec3 nt=alb*((mix(vec3(.05,.06,.09),vec3(.085,.115,.2),n.y*.5+.5)+vec3(.42,.2,.09)*w*.3*dusk+vec3(.08,.11,.2)*k)*ao+vec3(1.,.5,.18)*.34*exp(-max(p.y,0.)*1.1)*(1.-.6*max(n.y,0.)));
   return mix(day,nt,night); }
+vec3 hue(float k){ return .5+.5*cos(6.2832*(k+vec3(0.,.38,.2))); }
+vec3 show(float h,float a,float t){ // the light show: four slow scenes, each fading into the next
+  float q=t/7., m=mod(floor(q),4.), f=smoothstep(.82,1.,fract(q)); vec3 o=vec3(0);
+  for(int i=0;i<2;i++){ float w=i==0?1.-f:f, n=mod(m+float(i),4.); vec3 c;
+    if(n<.5) c=mix(vec3(.35,.06,.75),vec3(1.,.16,.45),h)*(.3+1.1*pow(.5+.5*sin(h*11.-t*2.6),3.)); // rises from the ground into the flower
+    else if(n<1.5) c=hue(a+t*.07)*(.35+.9*smoothstep(.35,.95,.5+.5*cos(6.2832*(a*2.-t*.28)))); // turns round the petals
+    else if(n<2.5) c=vec3(1.,.5,.16)*(.25+1.2*step(.66,h1(vec2(floor(h*64.),floor(a*56.)+floor(t*1.6)*7.)))); // gold twinkle
+    else c=mix(vec3(.05,.7,.62),vec3(.85,.12,.8),.5+.5*sin(t*.9+h*3.))*(.55+.45*sin(t*1.8)); // breathes
+    o+=c*w; } return o; }
+float beacon(){ return smoothstep(.1,.45,sin(time*4.2)); }
 vec3 tone(vec3 c){ c*=mix(.82,.95,night); c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 `;
 const BOXV=LIB+`layout(location=0) in vec3 a; layout(location=1) in vec3 an; layout(location=2) in vec3 ip; layout(location=3) in vec3 is; layout(location=4) in vec3 ic; layout(location=5) in vec4 id;
 uniform int pass; out vec3 P,N,L,S,C; out vec4 D;
-void main(){ L=a*is; vec3 p=L+ip; if(id.x>3.5){ float s=sign(id.w); if(id.z<.5) p.x=L.x+mod(ip.x+time*id.w+100.,200.)-100.; else p.z=L.z+mod(ip.z+time*id.w+110.,150.)-110.; }
+void main(){ if(pass==1&&id.x>3.5){ gl_Position=vec4(2,2,2,1); return; } L=a*is; vec3 p=L+ip; if(id.x>3.5){ float s=sign(id.w); if(id.z<.5) p.x=L.x+mod(ip.x+time*id.w+100.,200.)-100.; else p.z=L.z+mod(ip.z+time*id.w+110.,150.)-110.; }
   P=p; N=an; S=is; C=ic; D=id; gl_Position=(pass==1?sm:vp)*vec4(p,1); }`;
 const BOXF=LIB+`in vec3 P,N,L,S,C; in vec4 D; uniform int pass; out vec4 o;
 void main(){ if(pass==1){ o=vec4(1); return; }
@@ -220,20 +230,29 @@ const TREEV=LIB+`layout(location=0) in vec3 a; layout(location=2) in vec4 ip; un
 void main(){ float k=1.+.35*(h1(a.xy*3.1+ip.xz)-.5); vec3 p=a*k*ip.w*vec3(1,.85,1)+ip.xyz; p.x+=sin(time*.9+ip.x*3.)*.02*a.y; P=p; N=normalize(a); R=h1(ip.xz); gl_Position=(pass==1?sm:vp)*vec4(p,1); }`;
 const TREEF=LIB+`in vec3 P,N; in float R; uniform int pass; out vec4 o; void main(){ if(pass==1){ o=vec4(1); return; } float s=ns(P.xz*9.+P.y*7.);
   vec3 c=mix(vec3(.07,.15,.045),vec3(.17,.25,.07),R)*(.55+.9*s); o=vec4(tone(haze(lit(c,P,normalize(N+(s-.5)*.7),mix(.45,1.,N.y*.5+.5)),P)),1); }`;
-const TOWV=LIB+`layout(location=0) in vec3 a; layout(location=1) in vec3 an; uniform int pass; out vec3 P,N,L; void main(){ L=a; P=a+vec3(${TOWER[0].toFixed(1)},0,${TOWER[1].toFixed(1)}); N=an; gl_Position=(pass==1?sm:vp)*vec4(P,1); }`;
-const TOWF=LIB+`in vec3 P,N,L; uniform int pass; out vec4 o; void main(){ if(pass==1){ o=vec4(1); return; }
-  float th=atan(L.z,L.x), y=L.y, pet=abs(sin(th*4.)); vec3 n=normalize(N), c; float bud=step(18.1,y)*step(1.62,length(L.xz)+step(y,20.7));
-  vec3 alb=y<1.?vec3(.6):mix(vec3(.5,.62,.5),mix(vec3(.3,.1,.3),vec3(.72,.3,.5),smoothstep(18.,23.,y)),bud); alb*=mix(1.,.45+.55*smoothstep(0.,.3,pet),bud); alb*=.9+.1*step(.1,fract(y*1.4));
-  c=lit(alb,P,n,1.); vec3 led=mix(vec3(.2,.34,.3)*(.12+.4*exp(-y*.16)+.25*smoothstep(10.,18.,y)),mix(vec3(.3,.05,.5),vec3(.95,.2,.42),smoothstep(18.3,23.,y))*(.12+.75*pet*pet*(3.-2.*pet)),bud);
-  if(bud<.5&&y>22.3&&y<24.1) led=vec3(1.,.66,.34)*.8; if(y>24.25) led=vec3(.5,.1,.08); if(y<1.) led=vec3(.5,.28,.14);
-  c+=led*night*(.55+.5*max(dot(n,normalize(eye-P)),0.)); o=vec4(tone(haze(c,P)),1); }`;
+const TOWV=LIB+`layout(location=0) in vec3 a; layout(location=1) in vec3 an; layout(location=2) in vec4 ak; uniform int pass; out vec3 P,N,L; out vec4 K; void main(){ L=a; P=a*vec3(1.08,1.1,1.08)+vec3(${TOWER[0].toFixed(1)},0,${TOWER[1].toFixed(1)}); N=an; K=ak; gl_Position=(pass==1?sm:vp)*vec4(P,1); }`;
+const TOWF=LIB+`in vec3 P,N,L; in vec4 K; uniform int pass; out vec4 o; void main(){ if(pass==1){ o=vec4(1); return; }
+  int part=int(K.x+.5); float u=K.y, v=K.z, th=atan(L.z,L.x)/6.2832+.5, y=L.y, h=clamp(y/22.5,0.,1.); vec3 n=normalize(N), V=normalize(eye-P); if(dot(n,V)<0.) n=-n;
+  vec3 alb=vec3(.62,.63,.6), e=vec3(0); float ao=1.;
+  if(part==0){ float fl=fract(y*2.6), g=smoothstep(.25,.35,fl)*step(abs(n.y),.5); alb=mix(vec3(.66,.66,.63),vec3(.1,.16,.2),g); e=vec3(1.,.6,.28)*g*(.35+.4*h1(vec2(floor(th*60.),floor(y*2.6))))+show(0.,th,time)*.12; }
+  else if(part==1){ float a=th*6.2832*10.; vec3 t=vec3(-n.z,0,n.x); n=normalize(n+t*sin(a)*.55); alb=vec3(.6,.68,.6)*(.86+.14*cos(a))*(.94+.06*step(.06,fract(y*.9)));
+    float st=pow(.5+.5*cos(a),6.); e=show(h,th,time)*(.16+.75*st*(.5+.5*smoothstep(.2,.5,fract(y*3.)))); }
+  else if(part==2||part==3){ float rib=smoothstep(.1,0.,abs(u)), rim=smoothstep(.72,.95,abs(u)); vec3 lo=part==2?vec3(.28,.34,.2):vec3(.36,.1,.3), hi=part==2?vec3(.62,.2,.42):vec3(.8,.34,.56);
+    alb=mix(lo,hi,smoothstep(0.,.55,v)); alb=mix(alb,vec3(.92,.66,.78),smoothstep(.72,1.,v)*.6); alb*=1.-.16*rib+.08*sin(u*22.)*(1.-v); ao=mix(.5,1.,smoothstep(0.,.45,v));
+    vec3 s=show(.72+.28*v,K.w,time); e=s*(.2+.34*(1.-v)+.75*rim+.4*rib*step(.35,fract(v*9.))); }
+  else if(part==4){ float g=step(.22,fract(y*2.2))*smoothstep(.03,.07,abs(fract(th*28.)-.5)); alb=mix(vec3(.7),vec3(.08,.13,.18),g*step(abs(n.y),.5)); e=vec3(1.,.74,.44)*g*.8*step(abs(n.y),.5); }
+  else if(part==5){ alb=mix(vec3(.86),vec3(.72,.07,.05),step(.5,fract(y*.72))); e=alb*.16+show(1.,.1,time)*.14; }
+  else if(part==6){ float b=beacon(); alb=vec3(0); e=vec3(0); o=vec4(mix(vec3(.3,.02,.02),vec3(1.,.12,.06),b),1); return; }
+  vec3 c=lit(alb,P,n,ao); vec3 rs=sky(reflect(-V,n)); if(part==4) c=mix(c,rs,.3); else if(part==2||part==3) c+=rs*.1*pow(1.-max(dot(n,V),0.),2.);
+  o=vec4(tone(haze(c+e*night*1.3,P)),1); }`;
 const FLATV=LIB+`layout(location=0) in vec2 a; uniform int pass; out vec3 P; void main(){ P=vec3(a.x*620.,0,a.y*620.); gl_Position=vp*vec4(P,1); }`;
 const FLATF=LIB+`in vec3 P; out vec4 o;
 float ln(float d,float w,float a){ return clamp((w-d)/a+.5,0.,1.); }
 void main(){ vec2 p=P.xz; vec3 V=normalize(P-eye); float dist=length(P-eye), lk=lake(p), sea=-104.-p.y+3.*ns(p*.05); bool wet=lk<1.||sea>0.; vec3 c;
   if(wet){ float s=lk<1.?2.2:.5, t=time*.35, far=clamp(1.-dist/260.,.12,1.); vec2 q=p*s*vec2(1.,1.8); vec2 g=vec2(ns(q+t)-ns(q+vec2(.4,0)+t),ns(q-t)-ns(q+vec2(0,.4)-t))*.22*far; vec3 n=normalize(vec3(g.x,1,g.y)), r=reflect(V,n); r.y=abs(r.y);
     float f=.04+.96*pow(1.-max(dot(-V,n),0.),4.); c=mix(mix(vec3(.07,.17,.19),vec3(.008,.018,.035),night),sky(normalize(r)),clamp(f+.15,0.,1.));
-    if(lk<1.){ float str=ns(vec2(p.x*1.3+g.x*9.,p.y*.12+g.y*3.)); c+=night*vec3(1.,.52,.2)*pow(str,4.)*.9*smoothstep(.35,1.,lk); float tw=exp(-pow((p.x-${TOWER[0].toFixed(1)}+ (p.y+31.5)*.06+g.x*16.)*.9,2.)); c+=night*vec3(.7,.18,.5)*tw*.45*(.5+ns(p*vec2(1,6.)+time)); c*=mix(.55,1.,smoothstep(1.,.94,lk)); }
+    vec3 rn=normalize(r); float gp=pow(max(dot(rn,normalize(vec3(orb.x,max(orb.y,.02)+.02,orb.z))),0.),260.); c+=mix(mix(vec3(1.6,1.5,1.25),vec3(1.7,.8,.3),dusk),vec3(.42,.47,.58)*(.25+.75*(.5-.5*cos(6.2832*phase))),night)*gp*smoothstep(-.06,0.,orb.y);
+    if(lk<1.){ float str=ns(vec2(p.x*1.3+g.x*9.,p.y*.12+g.y*3.)); c+=night*vec3(1.,.52,.2)*pow(str,4.)*.9*smoothstep(.35,1.,lk); float tw=exp(-pow((p.x-${TOWER[0].toFixed(1)}+ (p.y+31.5)*.06+g.x*16.)*.9,2.)); c+=night*show(.85,.3,time)*tw*.5*(.5+ns(p*vec2(1,6.)+time)); c*=mix(.55,1.,smoothstep(1.,.94,lk)); }
     else c+=mix(vec3(.5),vec3(.12,.09,.08),night)*smoothstep(1.6,.2,sea)*ns(p*2.+time*.4);
   } else { vec2 m=abs(mod(p+4.5,9.)-4.5); vec2 al=fwidth(p)+1e-4; float aa=max(al.x,al.y), d=min(m.x,m.y), along=m.x<m.y?p.y:p.x, cr=max(m.x,m.y); vec2 blk=floor(p/9.); float hb=h1(blk+.5), in_=step(-95.,p.y);
     float road=ln(d,.95,aa), walk=ln(d,1.35,aa); vec3 soil=mix(vec3(.3,.29,.27),vec3(.13,.19,.07),step(hb,.16)); soil=mix(soil,vec3(.14,.2,.08),smoothstep(1.16,1.06,lk)); soil*=.7+.5*ns(p*2.);
@@ -243,15 +262,33 @@ void main(){ vec2 p=P.xz; vec3 V=normalize(P-eye); float dist=length(P-eye), lk=
     c+=night*road*vec3(1.,.5,.2)*.06; }
   o=vec4(tone(haze(c,P)),1); }`;
 const SKYV=LIB+`layout(location=0) in vec2 a; uniform mat4 iv; out vec3 d; void main(){ vec4 q=iv*vec4(a,1,1); d=q.xyz/q.w-eye; gl_Position=vec4(a,1,1); }`;
-const SKYF=LIB+`in vec3 d; out vec4 o; void main(){ vec3 v=normalize(d); vec3 c=sky(v); if(v.y>0.){ vec2 p=v.xz/(v.y+.11)*vec2(.55,1.1)+time*.004; float k=smoothstep(.48,.85,fbm(p))*smoothstep(0.,.07,v.y); float g=pow(max(dot(normalize(v.xz),DUSK),0.),3.)*exp(-v.y*7.);
-    c=mix(c,mix(vec3(.95,.96,.98),vec3(.09,.09,.15)+vec3(.95,.34,.14)*g,night),k*mix(.75,.7,night)); } o=vec4(tone(c),1); }`;
+const SKYF=LIB+`in vec3 d; out vec4 o; void main(){ vec3 v=normalize(d), c=sky(v), w=normalize(vec3(v.x,v.y+.05,v.z)); float g=pow(max(dot(normalize(v.xz),DUSK),0.),3.);
+  vec2 sc=vec2(atan(v.x,-v.z),v.y)*150., si=floor(sc); float sh=h1(si+9.); c+=night*(1.-dusk)*vec3(.8,.87,1.)*step(.955,sh)*smoothstep(.16,.02,length(fract(sc)-.5))*(.55+.45*sin(time*1.3+sh*400.))*smoothstep(-.03,.03,v.y);
+  vec3 rt=normalize(cross(orb,vec3(0,1,0))), up=cross(rt,orb); float R=mix(.0165,.0185,night); vec2 q=vec2(dot(v,rt),dot(v,up))/R; float l=length(q), aa=fwidth(l); float disc=clamp((1.-l)/aa+.5,0.,1.), ang=l*R;
+  if(night<.5){ vec3 s=mix(vec3(1.,.93,.76),vec3(1.,.5,.16),dusk); c+=s*(.5*exp(-ang*22.)+.22*exp(-ang*6.)); c=mix(c,s*mix(6.,2.,dusk),disc); }
+  else { float z=sqrt(max(0.,1.-l*l)), a=6.2832*phase; vec2 m=mat2(.5,.866,-.866,.5)*q; float li=smoothstep(-.06,.16,m.x*sin(a)-z*cos(a)), full=.5-.5*cos(a); vec3 moon=vec3(1.15,1.1,.98)*(.62+.5*smoothstep(.3,.65,fbm(q*1.7+4.))); c+=vec3(.3,.36,.5)*(.1+.3*full)*exp(-ang*24.); c=mix(c,c*.8+moon*.02,disc); c=mix(c,moon,disc*li); }
+  float ht=max(v.y+.045,0.); vec2 p=v.xz/(ht+.11)*vec2(.55,1.1)+time*.004; float k=smoothstep(.48,.85,fbm(p))*smoothstep(0.,.07,ht);
+  c=mix(c,mix(mix(vec3(.95,.96,.98),vec3(1.,.68,.5),dusk*.8),vec3(.035,.042,.07)+vec3(.95,.34,.14)*g*dusk*exp(-ht*7.),night),k*.6); o=vec4(tone(c),1); }`;
 const PTV=LIB+`layout(location=0) in vec3 a; layout(location=1) in vec3 ac; layout(location=2) in vec3 am; uniform float px; out vec3 C;
-void main(){ vec3 p=a; if(am.z!=0.){ if(am.x<.5) p.x=mod(a.x+time*am.z+100.,200.)-100.+am.y; else p.z=mod(a.z+time*am.z+110.,150.)-110.+am.y; } C=ac*night; if(lake(p.xz)<1.05&&am.z!=0.) C=vec3(0); gl_Position=vp*vec4(p,1); float d=gl_Position.w; C*=exp(-d*d*.000035); gl_PointSize=clamp(px*(am.z!=0.?.55:.95)/d,1.5,64.); }`;
+void main(){ vec3 p=a; if(am.z!=0.){ if(am.x<.5) p.x=mod(a.x+time*am.z+100.,200.)-100.+am.y; else p.z=mod(a.z+time*am.z+110.,150.)-110.+am.y; } bool bc=am.y>8.; C=bc?ac*beacon()*mix(.45,1.,night):ac*night; if(lake(p.xz)<1.05&&am.z!=0.) C=vec3(0); gl_Position=vp*vec4(p,1); float d=gl_Position.w; C*=exp(-d*d*.000035); gl_PointSize=clamp(px*(bc?3.4:am.z!=0.?.55:.95)/d,1.5,90.); }`;
 const PTF=LIB+`in vec3 C; out vec4 o; void main(){ float r=length(gl_PointCoord-.5)*2.; float g=max(0.,1.-r); o=vec4(C*(g*g*g*.55+smoothstep(.28,.1,r)),1); }`;
 
 const M={mul:(a,b)=>{ const o=new Float32Array(16); for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k]; return o },
   look:(e,t,u=[0,1,0])=>{ const n=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)}, x3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], z=n(e.map((v,i)=>v-t[i])), x=n(x3(u,z)), y=x3(z,x); return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-d(x,e),-d(y,e),-d(z,e),1]) },
   inv:m=>{ const a=[...Array(4)].map((_,r)=>[...Array(8)].map((_,c)=>c<4?m[c*4+r]:+(c-4===r))); for(let i=0;i<4;i++){ let p=i; for(let r=i;r<4;r++) if(Math.abs(a[r][i])>Math.abs(a[p][i])) p=r; [a[i],a[p]]=[a[p],a[i]]; const d=a[i][i]; a[i]=a[i].map(v=>v/d); for(let r=0;r<4;r++) if(r!==i){ const k=a[r][i]; a[r]=a[r].map((v,c)=>v-k*a[i][c]) } } const o=new Float32Array(16); for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=a[r][c+4]; return o }};
+
+/* Colombo time: where the sun is now, and the real phase of the moon */
+let forced=null; const sky={orb:[0,0,-1],az:[0,-1],dusk:0,phase:0,light:[0,1,0]};
+function clock(){ const now=Date.now(), d=new Date(now+198e5), h=forced??d.getUTCHours()+d.getUTCMinutes()/60, n=(now-Date.UTC(d.getUTCFullYear(),0,0))/864e5, b=(n-81)*.017214;
+  const noon=12+(82.5-79.86)/15-(9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b))/60, dec=-.4091*Math.cos((n+10)*.017214), lat=.121, half=Math.acos((-.0145-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec)))*3.8197;
+  return {h,rise:noon-half,set:noon+half,phase:((now/864e5-10962.76)/29.530588)%1} }
+const isNight=()=>{ const c=clock(); return c.h<c.rise||c.h>c.set };
+function skyAt(small){ const c=clock(), dark=night>.5, len=c.set-c.rise; let h=c.h; if((h<c.rise||h>c.set)!==dark) h=(h+12)%24; // the switch shows the other half of the day
+  const f=Math.min(1,Math.max(0,dark?((h-c.set+24)%24)/(24-len):(h-c.rise)/len)), up=Math.sin(Math.PI*f), hrs=Math.min(f,1-f)*(dark?24-len:len);
+  const wide=small?[-7.5,7.5]:[-27,17], rad=Math.PI/180, a=(wide[0]+(wide[1]-wide[0])*f)*rad, move=Math.min(1,Math.abs(night-.5)*2), al=(-5+move*(small?3.5+3.5*up:3.8+5.1*up))*rad;
+  sky.orb=[Math.sin(a)*Math.cos(al),Math.sin(al),-Math.cos(a)*Math.cos(al)]; sky.dusk=Math.max(dark?.1:0,Math.exp(-Math.pow(hrs/(dark?.95:1.1),2))); sky.phase=c.phase;
+  const e=(dark?f<.5:f>.5)?wide[1]*rad:wide[0]*rad; sky.az=[Math.sin(e),-Math.cos(e)];
+  const l=[(f*2-1)*.95,.38+.55*up,.5], m=Math.hypot(...l); sky.light=l.map(v=>v/m) }
 
 function build(){
   let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647, pick=a=>a[Math.floor(rnd()*a.length)];
@@ -282,6 +319,7 @@ function build(){
   for(let k=0;k<520;k++){ const ax=rnd()<.5?0:1, dir=rnd()<.5?1:-1, v=dir*(.9+rnd()*.9), r=Math.round((rnd()-.5)*(ax?22:13)-(ax?0:3))*B, o=r+(ax?-1:1)*dir*(.28+(rnd()<.4?.32:0)), s=rnd()*200-100, bus=rnd()<.08, l=bus?.95:.42;
     const x=ax?o:s, z=ax?s*.75-35:o; box.push(x,.05,z,ax?.2:l,bus?.3:.15,ax?l:.2,...(bus?[.6,.08,.05]:pick(CAR)),4,0,ax,v); pt.push(x,.14,z,1,.86,.62,ax,dir*l*.55,v, x,.14,z,.9,.06,.03,ax,-dir*l*.55,v) }
   for(let i=-10;i<=10;i++) for(let k=0;k<56;k++){ const q=-105+k*3; for(const [x,z] of [[i*B+1,q],[q+35,(i-3)*B+1]]) if(z<62&&z>-96&&!inLake(x,z,.5)) pt.push(x,.62,z,1,.55,.2,0,0,0) }
+  pt.push(TOWER[0],29.15*1.1,TOWER[1],1,.1,.05,0,9,0);
   const near=(a,n)=>{ const o=[]; for(let i=0;i<a.length;i+=n) o.push(a.slice(i,i+n)); return o.sort((p,q)=>q[2]-p[2]).flat() }; // nearest first, so hidden walls cost nothing
   return {box:near(box,13),tree:near(tree,4),pt};
 }
@@ -297,33 +335,44 @@ function setup(){
   for(const [n,u,v] of [[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]]) for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){ const p=n.map((k,i)=>(k+u[i]*s+v[i]*t)/2); cube.push(p[0],p[1]+.5,p[2],...n) }
   const sp=(i,j)=>{ const a=i/5*6.2832,b=j/4*Math.PI; return [Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)] };
   for(let i=0;i<5;i++) for(let j=0;j<4;j++){ if(j) ball.push(...sp(i,j),...sp(i+1,j),...sp(i+1,j+1)); if(j<3) ball.push(...sp(i,j),...sp(i+1,j+1),...sp(i,j+1)) }
-  const PR=[[0,2.7],[.9,2.7],[.95,1.15],[2,.74],[5,.56],[11,.48],[17,.46],[18,.6],[18.5,1.05],[19.2,1.6],[20,2.05],[21,2.45],[22,2.7],[22.8,2.8],[23.25,2.72],[22.3,1.9],[22.31,1.55],[23.9,1.5],[24,1.2],[24.3,.25],[26.4,.13],[29,.03]], SEG=64;
-  const lp=(k,i)=>{ const [y,r]=PR[k], a=i/SEG*6.28319, bud=y>18.3&&y<23.3&&r>1.56, e=Math.abs(Math.sin(a*4)), R=r*(bud?.84+.18*e:1); return [Math.cos(a)*R,y+(y===23.25?(e-.55)*1.7:0),Math.sin(a)*R] };
-  for(let k=0;k<PR.length-1;k++){ const dy=PR[k+1][0]-PR[k][0], dr=PR[k+1][1]-PR[k][1]; for(let i=0;i<SEG;i++) for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){ const t=(i+b)/SEG*6.28319; lathe.push(...lp(k+a,i+b),Math.cos(t)*dy,-dr,Math.sin(t)*dy) } }
+  // Lotus Tower: turned parts plus real petals. Each vertex carries part, across, along, petal number
+  const SEG=48, turn=(part,pr)=>{ for(let k=0;k<pr.length-1;k++){ const dy=pr[k+1][0]-pr[k][0], dr=pr[k+1][1]-pr[k][1]; for(let i=0;i<SEG;i++) for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){ const t=(i+b)/SEG*6.28319, [y,r]=pr[k+a]; lathe.push(Math.cos(t)*r,y,Math.sin(t)*r,Math.cos(t)*dy,-dr,Math.sin(t)*dy,part,0,0,0) } } };
+  const petals=(part,n,off,wide,rad,y0,y1,nu=8,nv=12)=>{ for(let q=0;q<n;q++){ const at=(u,v)=>{ const w=wide*Math.pow(Math.sin(Math.PI*Math.min(1,.2+.8*v)),.62)*(v>.999?0:1), a=(q+off)/n*6.28319+u*w, r=rad(v)*(1-.07*u*u)+.05*(1-Math.abs(u)); return [Math.cos(a)*r,y0+(y1-y0)*v,Math.sin(a)*r] };
+    const nm=(u,v)=>{ const V=Math.min(v,.96), a=at(u-.05,V),b=at(u+.05,V),c=at(u,Math.max(0,V-.02)),d=at(u,V+.02), p=b.map((x,i)=>x-a[i]), s=d.map((x,i)=>x-c[i]); return [s[1]*p[2]-s[2]*p[1],s[2]*p[0]-s[0]*p[2],s[0]*p[1]-s[1]*p[0]].map(x=>x*200) };
+    for(let i=0;i<nu;i++) for(let j=0;j<nv;j++) for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){ const u=(i+a)/nu*2-1, v=(j+b)/nv; lathe.push(...at(u,v),...nm(u,v),part,u,v,q/n) } } };
+  turn(0,[[0,2.95],[.75,2.95],[.76,2.35],[1.35,2.3],[1.5,1.5]]);
+  petals(2,12,0,.25,v=>1.75+.75*Math.pow(v,1.5),.75,2.3,4,6);
+  turn(1,[[1.2,1.35],[2,1],[3.4,.76],[6,.6],[10,.51],[14,.46],[17.3,.46],[17.9,.6]]);
+  petals(2,8,.5,.4,v=>.5+1.95*Math.sin(Math.min(1,v*1.02)*1.45),17.3,21.1);
+  petals(3,8,0,.41,v=>.5+1.95*Math.sin(Math.min(1,v*1.15)*1.5)+.22*v*v*v,17.6,22.9);
+  turn(4,[[18.6,.9],[19.6,1.55],[20.6,1.85],[22.2,1.85],[22.21,1.5],[22.95,1.45],[22.96,1.1],[23.3,1.05],[23.5,.3]]);
+  turn(5,[[23.4,.24],[25.2,.2],[25.21,.13],[27.2,.1],[27.21,.06],[28.95,.045]]);
+  turn(6,[[28.9,.02],[29,.13],[29.15,.17],[29.3,.13],[29.4,0]]);
   const quad=[-1,-1,1,-1,1,1,-1,-1,1,1,-1,1];
-  const vBox=vao([[cube,[[0,3],[1,3]]],[S.box,[[2,3],[3,3],[4,3],[5,4]],1]]), vTree=vao([[ball,[[0,3]]],[S.tree,[[2,4]],1]]), vTow=vao([[lathe,[[0,3],[1,3]]]]), vQ=vao([[quad,[[0,2]]]]), vPt=vao([[S.pt,[[0,3],[1,3],[2,3]]]]);
+  const vBox=vao([[cube,[[0,3],[1,3]]],[S.box,[[2,3],[3,3],[4,3],[5,4]],1]]), vTree=vao([[ball,[[0,3]]],[S.tree,[[2,4]],1]]), vTow=vao([[lathe,[[0,3],[1,3],[2,4]]]]), vQ=vao([[quad,[[0,2]]]]), vPt=vao([[S.pt,[[0,3],[1,3],[2,3]]]]);
   const pBox=prog(BOXV,BOXF), pTree=prog(TREEV,TREEF), pTow=prog(TOWV,TOWF), pFlat=prog(FLATV,FLATF), pSky=prog(SKYV,SKYF), pPt=prog(PTV,PTF);
-  const sl=Math.hypot(.62,.62,.5), Q=78, sv=M.look([-.62/sl*120,.62/sl*120,-25+.5/sl*120],[0,0,-25]), SMX=M.mul(new Float32Array([1/Q,0,0,0,0,1/Q,0,0,0,0,-1/130,0,0,0,-1,1]),sv);
+  let SMX,LD=[0,0,0];
   const tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,2048,2048,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
   const fb=gl.createFramebuffer(), nB=S.box.length/13, nT=S.tree.length/4;
   let VP,IV,EYE=[0,0,0],T=0;
-  const use=(p,pass)=>{ gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'),false,VP); gl.uniformMatrix4fv(p.u('sm'),false,SMX); gl.uniform3fv(p.u('eye'),EYE); gl.uniform1f(p.u('night'),night); gl.uniform1f(p.u('time'),T); gl.uniform1i(p.u('pass'),pass) };
-  const solids=pass=>{ use(pBox,pass); gl.bindVertexArray(vBox); gl.drawArraysInstanced(gl.TRIANGLES,0,30,nB); use(pTow,pass); gl.bindVertexArray(vTow); gl.drawArrays(gl.TRIANGLES,0,lathe.length/6); use(pTree,pass); gl.bindVertexArray(vTree); gl.drawArraysInstanced(gl.TRIANGLES,0,ball.length/3,nT) };
+  const use=(p,pass)=>{ gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'),false,VP); gl.uniformMatrix4fv(p.u('sm'),false,SMX); gl.uniform3fv(p.u('eye'),EYE); gl.uniform1f(p.u('night'),night); gl.uniform1f(p.u('time'),T); gl.uniform1i(p.u('pass'),pass); gl.uniform3fv(p.u('SUN'),LD); gl.uniform3fv(p.u('orb'),sky.orb); gl.uniform2fv(p.u('DUSK'),sky.az); gl.uniform1f(p.u('dusk'),sky.dusk); gl.uniform1f(p.u('phase'),sky.phase) };
+  const solids=pass=>{ use(pBox,pass); gl.bindVertexArray(vBox); gl.drawArraysInstanced(gl.TRIANGLES,0,30,nB); use(pTow,pass); gl.bindVertexArray(vTow); gl.drawArrays(gl.TRIANGLES,0,lathe.length/10); use(pTree,pass); gl.bindVertexArray(vTree); gl.drawArraysInstanced(gl.TRIANGLES,0,ball.length/3,nT) };
   gl.enable(gl.DEPTH_TEST);
-  VP=SMX; gl.bindTexture(gl.TEXTURE_2D,null); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0); gl.drawBuffers([gl.NONE]); gl.viewport(0,0,2048,2048); gl.clear(gl.DEPTH_BUFFER_BIT); solids(1); gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.bindTexture(gl.TEXTURE_2D,tex); // the sun never moves, so shadows are drawn once
+  const shadow=d=>{ LD=d; const Q=78; SMX=M.mul(new Float32Array([1/Q,0,0,0,0,1/Q,0,0,0,0,-1/130,0,0,0,-1,1]),M.look([d[0]*120,d[1]*120,-25+d[2]*120],[0,0,-25])); VP=SMX; gl.bindTexture(gl.TEXTURE_2D,null); gl.bindFramebuffer(gl.FRAMEBUFFER,fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0); gl.drawBuffers([gl.NONE]); gl.viewport(0,0,2048,2048); gl.clear(gl.DEPTH_BUFFER_BIT); solids(1); gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.bindTexture(gl.TEXTURE_2D,tex) }; // redrawn only after the sun or moon has moved
   size=()=>{ W=cv.clientWidth; H=cv.clientHeight; const d=Math.min(devicePixelRatio||1,1.5)*scale; cv.width=Math.round(W*d); cv.height=Math.round(H*d); pins.forEach(p=>p.w=p.offsetWidth) };
   draw=now=>{
     T=still?20:(now-t0)/1000; const small=W<820, e=still?1:1-Math.pow(1-Math.min(1,T/2.8),3), sway=still?0:Math.sin(T*.11)*.05;
+    skyAt(small); if(Math.hypot(...sky.light.map((v,i)=>v-LD[i]))>.03) shadow(sky.light);
     look=look.map((v,i)=>v+(mouse[i]-v)*.05);
     const an=sway+look[0]*.13+(1-e)*.35, R=(small?118:80)+(1-e)*40, y=(small?31:25)+look[1]*4+(1-e)*26, c=[2,0,-16];
     EYE=[c[0]+Math.sin(an)*R,y,c[2]+Math.cos(an)*R]; const view=M.look(EYE,[c[0],small?5:9.5,c[2]]);
-    const as=W/H, f=1/Math.tan((small?46:34)*Math.PI/360), ox=small?0:-.24, oy=small?-.28:.04, n=4, fa=900;
+    const as=W/H, f=1/Math.tan((small?46:34)*Math.PI/360), ox=small?0:-.24, oy=small?-.2:.12, n=4, fa=900;
     const pr=new Float32Array([f/as,0,0,0, 0,f,0,0, ox,oy,-(fa+n)/(fa-n),-1, 0,0,-2*fa*n/(fa-n),0]); VP=M.mul(pr,view); IV=M.inv(VP);
     gl.viewport(0,0,cv.width,cv.height); gl.clear(gl.DEPTH_BUFFER_BIT);
     solids(0); use(pFlat,0); gl.bindVertexArray(vQ); gl.drawArrays(gl.TRIANGLES,0,6);
     gl.depthFunc(gl.LEQUAL); use(pSky,0); gl.uniformMatrix4fv(pSky.u('iv'),false,IV); gl.drawArrays(gl.TRIANGLES,0,6); gl.depthFunc(gl.LESS);
-    if(night>.02){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.depthMask(false); use(pPt,0); gl.uniform1f(pPt.u('px'),cv.height*.62); gl.bindVertexArray(vPt); gl.drawArrays(gl.POINTS,0,S.pt.length/9); gl.depthMask(true); gl.disable(gl.BLEND) }
+    { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.depthMask(false); use(pPt,0); gl.uniform1f(pPt.u('px'),cv.height*.62); gl.bindVertexArray(vPt); gl.drawArrays(gl.POINTS,0,S.pt.length/9); gl.depthMask(true); gl.disable(gl.BLEND) }
     pins.forEach((p,i)=>{ const [x,z,h]=SPOTS[i], Y=h+.6, w=VP[3]*x+VP[7]*Y+VP[11]*z+VP[15], a=((VP[0]*x+VP[4]*Y+VP[8]*z+VP[12])/w*.5+.5)*W, b=(.5-(VP[1]*x+VP[5]*Y+VP[9]*z+VP[13])/w*.5)*H, hw=p.w/2+10; p.style.transform=`translate(${a}px,${b}px) translate(-50%,-100%)`; p.style.opacity=e>.97?1:0; p.style.setProperty('--dx',Math.max(hw-a,Math.min(0,W-hw-a))+'px') });
   };
 }
@@ -339,9 +388,11 @@ addEventListener('resize',()=>{ size(); kick() });
 
 /* ---------- theme ---------- */
 function theme(t){ root.dataset.theme=t; wantNight=t==='dark'?1:0; kick() }
-let saved; try{ saved=localStorage.theme }catch{}
-size(); theme(saved==='light'?'light':'dark'); night=wantNight;
-$('theme').onclick=()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; theme(t); try{ localStorage.theme=t }catch{} };
+let saved; try{ saved=sessionStorage.theme }catch{}
+const auto=()=>isNight()?'dark':'light';
+size(); theme(saved||auto()); night=wantNight;
+setInterval(()=>{ if(!saved&&root.dataset.theme!==auto()) theme(auto()); if(still) kick() },30000);
+$('theme').onclick=()=>{ const t=root.dataset.theme==='dark'?'light':'dark'; saved=t; theme(t); try{ sessionStorage.theme=t }catch{} };
 
 const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target) } }),{threshold:.12});
 document.querySelectorAll('.rv').forEach(e=>io.observe(e));
